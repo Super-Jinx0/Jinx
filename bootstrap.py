@@ -261,6 +261,16 @@ def ensure_owner():
         if write_password("owner", USER, PASS):
             open(MARKER, "w").write(str(int(time.time())))
             log("owner ready:", USER, "/", PASS, "(first boot)")
+    # one-shot reset: set RESET_OWNER_PASSWORD, restart; applied once per distinct value, then remove the variable
+    rp = os.environ.get("RESET_OWNER_PASSWORD", "")
+    if rp:
+        import hashlib
+        tag = hashlib.sha256(rp.encode()).hexdigest()
+        rm = f"{DATA}/.owner_reset"
+        if not (os.path.exists(rm) and open(rm).read().strip() == tag):
+            if write_password("owner", USER, rp):
+                open(rm, "w").write(tag)
+                log("owner password reset from RESET_OWNER_PASSWORD for", USER, "(remove the variable now)")
 
 def print_owner_key():
     try:
